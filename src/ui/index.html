@@ -81,6 +81,14 @@
               <button class="soft-button" id="clear-all" type="button">Limpiar Todo</button>
             </div>
           </section>
+          <section class="section file-section" aria-labelledby="file-heading">
+            <h2 class="section-heading" id="file-heading"><b>05</b> Guardar o cargar problema</h2>
+            <div class="file-actions">
+              <button class="soft-button" id="save-problem" type="button">Guardar JSON</button>
+              <button class="soft-button" id="load-problem" type="button">Cargar JSON</button>
+              <input id="problem-file" type="file" accept="application/json,.json" hidden>
+            </div>
+          </section>
           <div class="error-banner" role="alert" hidden><span class="error-icon">!</span> Error: Campos vacíos o valores no numéricos</div>
           <button class="resolve-button" type="submit">RESOLVER PROBLEMA <span aria-hidden="true">➔</span></button>
         </form>
@@ -88,7 +96,7 @@
       <section class="results-panel" aria-labelledby="results-title">
         <div class="results-heading">
           <div><p class="eyebrow">Resumen del modelo</p><h2 class="panel-title" id="results-title">Resultados y Análisis</h2></div>
-          <div class="status">Gran M · solución directa</div>
+          <div class="results-tools"><button class="soft-button" id="toggle-decimals" type="button">Ver decimales</button><div class="status">Gran M · solución directa</div></div>
         </div>
         <div class="tabs" role="tablist" aria-label="Secciones de resultados">
           <button class="tab" role="tab" id="tab-direct" aria-controls="panel-direct" aria-selected="true">Solución Directa</button>
@@ -111,12 +119,17 @@
         </section>
         {{ paso_a_paso_html }}
         <section class="tab-panel" role="tabpanel" id="panel-graph" aria-labelledby="tab-graph" hidden>
-          <div class="empty-graph"><span>Espacio reservado para gráfico 2D</span></div>
+          <p class="graph-message" id="graph-message">Resuelve un problema de dos variables para generar la región factible.</p>
+          <div class="graph-summary" id="graph-summary"></div>
+          <div class="graph-canvas" id="graph-canvas" aria-live="polite"></div>
         </section>
         <section class="tab-panel" role="tabpanel" id="panel-sensitivity" aria-labelledby="tab-sensitivity" hidden>
+          <p class="sensitivity-message" id="sensitivity-message">Resuelve el problema para calcular el análisis de sensibilidad.</p>
           <div class="sensitivity-grid">
-            <article class="data-card"><div class="data-card-header"><h3>Precios Sombra</h3><span class="table-note">Valor marginal</span></div><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Precio sombra</th></tr></thead><tbody><tr><td><strong>R1</strong></td><td>24.00</td></tr><tr><td><strong>R2</strong></td><td>12.00</td></tr><tr><td><strong>R3</strong></td><td>0.00</td></tr></tbody></table></div></article>
-            <article class="data-card"><div class="data-card-header"><h3>Costos Reducidos</h3><span class="table-note">Por variable</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Costo reducido</th></tr></thead><tbody><tr><td><strong>X1</strong></td><td>0.00</td></tr><tr><td><strong>X2</strong></td><td>0.00</td></tr></tbody></table></div></article>
+            <article class="data-card"><div class="data-card-header"><h3>Precios sombra</h3><span class="table-note">Cambio marginal en Z por RHS</span></div><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Precio sombra</th><th>Interpretación</th></tr></thead><tbody id="shadow-price-results"><tr><td colspan="3">Sin datos</td></tr></tbody></table></div></article>
+            <article class="data-card"><div class="data-card-header"><h3>Costos reducidos</h3><span class="table-note">Variables originales</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Costo reducido</th><th>Estado</th></tr></thead><tbody id="reduced-cost-results"><tr><td colspan="3">Sin datos</td></tr></tbody></table></div></article>
+            <article class="data-card"><div class="data-card-header"><h3>Rango de lados derechos</h3><span class="table-note">Manteniendo la base actual</span></div><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Actual</th><th>Disminución permitida</th><th>Aumento permitido</th></tr></thead><tbody id="rhs-range-results"><tr><td colspan="4">Sin datos</td></tr></tbody></table></div></article>
+            <article class="data-card"><div class="data-card-header"><h3>Rango de coeficientes de Z</h3><span class="table-note">Uno a la vez, base óptima fija</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Actual</th><th>Disminución permitida</th><th>Aumento permitido</th></tr></thead><tbody id="objective-range-results"><tr><td colspan="4">Sin datos</td></tr></tbody></table></div></article>
           </div>
         </section>
       </section>

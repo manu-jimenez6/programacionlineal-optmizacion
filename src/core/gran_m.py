@@ -7,6 +7,16 @@ def _mostrar(numero):
     return str(numero.numerator) if numero.denominator == 1 else f"{numero.numerator}/{numero.denominator}"
 
 
+def _mostrar_costo(costo):
+    normal, m = costo if isinstance(costo, tuple) else (costo, Fraction(0))
+    if m == 0:
+        return _mostrar(normal)
+    termino_m = "M" if abs(m) == 1 else f"{_mostrar(abs(m))}M"
+    if m < 0:
+        return f"{_mostrar(normal)} - {termino_m}" if normal else f"-{termino_m}"
+    return f"{_mostrar(normal)} + {termino_m}" if normal else termino_m
+
+
 def resolver_gran_m(problema):
 
     columnas = []
@@ -77,6 +87,35 @@ def resolver_gran_m(problema):
         return (costos[j], Fraction(0))
 
     max_iteraciones = max(100, 20 * (len(tabla) + len(columnas)))
+    pasos = []
+
+    def guardar_paso(numero, reducidos, entra=None, sale=None, razon="", pivote=None):
+        filas_paso = []
+        for i, fila in enumerate(tabla):
+            registro = {"Base": nombres[base[i]], "Cb": _mostrar_costo(costos[base[i]])}
+            registro.update({nombres[j]: _mostrar(fila[j]) for j in range(len(columnas))})
+            registro["RHS"] = _mostrar(fila[-1])
+            filas_paso.append(registro)
+        registro_reducidos = {"Base": "Cj-Zj", "Cb": ""}
+        registro_reducidos.update({nombres[j]: _mostrar_costo(reducidos[j]) for j in range(len(columnas))})
+        registro_reducidos["RHS"] = ""
+        filas_paso.append(registro_reducidos)
+        paso = {
+            "numero": numero,
+            "justificacion": (f"Entra {nombres[entra]} y sale {nombres[base[sale]]}." if entra is not None
+                              else "Criterio de optimalidad satisfecho: no hay costos reducidos que mejoren Z."),
+            "prueba_razon_minima": razon or "No aplica: solución óptima alcanzada.",
+            "pivote": _mostrar(pivote) if pivote is not None else "No aplica.",
+            "columna_pivote": nombres[entra] if entra is not None else None,
+            "fila_pivote_indice": sale if sale is not None else None,
+            "fila_pivote": nombres[base[sale]] if sale is not None else None,
+            "posicion_pivote": {"fila": sale + 1, "columna": entra + 1,
+                                "etiqueta": f"fila {sale + 1}, columna {nombres[entra]}"}
+                               if entra is not None else None,
+            "filas": filas_paso,
+        }
+        pasos.append(paso)
+
     for _ in range(max_iteraciones):
         reducidos = []
         for j in range(len(columnas)):
@@ -90,6 +129,7 @@ def resolver_gran_m(problema):
         entra = next((j for j, c in enumerate(reducidos)
                       if c[1] > 0 or (c[1] == 0 and c[0] > 0)), None)
         if entra is None:
+            guardar_paso(len(pasos), reducidos)
             break
 
         candidatos = [(tabla[i][-1] / tabla[i][entra], i)
@@ -99,6 +139,12 @@ def resolver_gran_m(problema):
         _, sale = min(candidatos)
 
         pivote = tabla[sale][entra]
+        razones_texto = ", ".join(
+            f"{_mostrar(tabla[i][-1])}/{_mostrar(tabla[i][entra])} = {_mostrar(tabla[i][-1] / tabla[i][entra])} ({nombres[base[i]]})"
+            for _, i in sorted(candidatos)
+        )
+        guardar_paso(len(pasos), reducidos, entra, sale,
+                     f"Razones válidas: {razones_texto}. Mínima: {_mostrar(min(candidatos)[0])}.", pivote)
         tabla[sale] = [v / pivote for v in tabla[sale]]
         for i in range(len(tabla)):
             if i != sale:
@@ -132,4 +178,6 @@ def resolver_gran_m(problema):
         })
 
     return {"estado": "optimo", "mensaje": "Solucion optima encontrada.",
-            "variables": variables, "z": _mostrar(z), "restricciones": restricciones_resultado}
+            "variables": variables, "z": _mostrar(z), "restricciones": restricciones_resultado,
+            "paso_a_paso": {"metodo": "gran_m", "columnas": ["Base", "Cb", *nombres, "RHS"],
+                            "iteraciones": pasos}}

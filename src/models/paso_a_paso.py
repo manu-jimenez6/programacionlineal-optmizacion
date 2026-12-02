@@ -119,33 +119,11 @@ class PasoAPaso:
         }
 
     def generar_simplex_revisado(self, datos_problema):
-        """Devuelve iteraciones simuladas con la forma de Simplex Revisado."""
+        """Indica que este método no usa un tableau para mostrar pivotes."""
         return {
             "metodo": "simplex_revisado",
             "forma_estandar": _generar_forma_estandar(datos_problema, "simplex_revisado"),
-            "columnas": ["Variables Básicas", "B⁻¹", "Costos Reducidos", "RHS"],
-            "iteraciones": [
-                {
-                    "numero": 0,
-                    "justificacion": "Base inicial: se evalúan los costos reducidos.",
-                    "prueba_razon_minima": "No aplica en la base inicial.",
-                    "pivote": "No aplica en la base inicial.",
-                    "filas": [
-                        {"Variables Básicas": "S1", "B⁻¹": "[1, 0, 0]", "Costos Reducidos": "0", "RHS": "100"},
-                        {"Variables Básicas": "S2", "B⁻¹": "[0, 1, 0]", "Costos Reducidos": "0", "RHS": "80"},
-                        {"Variables Básicas": "S3", "B⁻¹": "[0, 0, 1]", "Costos Reducidos": "0", "RHS": "60"},
-                    ],
-                },
-                {
-                    "numero": 1,
-                    "justificacion": "Entra X2, Sale S2. Se actualiza la base y la matriz B⁻¹.",
-                    "prueba_razon_minima": "min(100/1, 80/2, 60/1) = 40. El menor valor corresponde a S2, por lo tanto, S2 sale de la base.",
-                    "pivote": "2",
-                    "filas": [
-                        {"Variables Básicas": "S1", "B⁻¹": "[1, -1/2, 0]", "Costos Reducidos": "0", "RHS": "60"},
-                        {"Variables Básicas": "X2", "B⁻¹": "[0, 1/2, 0]", "Costos Reducidos": "0", "RHS": "40"},
-                        {"Variables Básicas": "S3", "B⁻¹": "[0, -1/2, 1]", "Costos Reducidos": "0", "RHS": "20"},
-                    ],
-                },
-            ],
+            "columnas": [],
+            "iteraciones": [],
+            "mensaje": "El Simplex revisado no utiliza un tableau; la vista de pivotes aplica al método Gran M.",
         }

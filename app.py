@@ -6,6 +6,8 @@ from src.models.paso_a_paso import PasoAPaso
 from src.ui.paso_a_paso import renderizar_paso_a_paso
 from src.core.gran_m import resolver_gran_m
 from src.core.simplex_revisado import resolver_simplex_revisado
+from src.core.sensibilidad import calcular_sensibilidad
+from src.visualization.grafico_2d import resolver_grafico
 
 
 app = Flask(
@@ -130,12 +132,9 @@ def resolver_problema():
             raise ValueError("Método de solución inválido.")
         resultado["ok"] = resultado["estado"] in ("optimo", "infactible", "no_acotado")
         if resultado["estado"] == "optimo":
-            generador_pasos = PasoAPaso()
-            resultado["paso_a_paso"] = (
-                generador_pasos.generar_simplex_revisado(datos)
-                if metodo == "simplex_revisado"
-                else generador_pasos.generar_gran_m(datos)
-            )
+            if metodo == "simplex_revisado":
+                resultado["paso_a_paso"] = PasoAPaso().generar_simplex_revisado(datos)
+            resultado["sensibilidad"] = calcular_sensibilidad(problema)
         return jsonify(resultado)
 
     except (ValueError, TypeError, KeyError) as error:
@@ -144,6 +143,25 @@ def resolver_problema():
             "ok": False,
             "error": str(error)
         }), 400
+
+
+@app.route("/api/grafico", methods=["POST"])
+def generar_grafico():
+    """Calcula los datos geométricos del método gráfico para dos variables."""
+    try:
+        datos = request.get_json(silent=True)
+        if not isinstance(datos, dict):
+            raise ValueError("No se recibieron datos válidos.")
+        variables = [Variable(nombre=v["nombre"], no_negativa=v.get("no_negativa", True))
+                     for v in datos.get("variables", [])]
+        objetivo_datos = datos.get("funcion_objetivo", {})
+        objetivo = FuncionObjetivo(objetivo_datos.get("sentido"), objetivo_datos.get("coeficientes", []))
+        restricciones = [Restriccion(r.get("coeficientes", []), r.get("operador"), r.get("lado_derecho"))
+                         for r in datos.get("restricciones", [])]
+        problema = Problema(variables, objetivo, restricciones)
+        return jsonify(resolver_grafico(problema))
+    except (KeyError, TypeError, ValueError) as error:
+        return jsonify({"estado": "error", "mensaje": str(error)}), 400
 
 
 if __name__ == "__main__":
