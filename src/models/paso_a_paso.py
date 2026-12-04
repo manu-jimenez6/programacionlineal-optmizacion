@@ -118,12 +118,12 @@ class PasoAPaso:
             ],
         }
 
-    def generar_simplex_revisado(self, datos_problema):
-        """Indica que este método no usa un tableau para mostrar pivotes."""
+    def generar_simplex_revisado(self, datos_problema, iteraciones=None):
+        """Prepara los cálculos de la base para la vista del Simplex revisado."""
         return {
             "metodo": "simplex_revisado",
             "forma_estandar": _generar_forma_estandar(datos_problema, "simplex_revisado"),
-            "columnas": [],
-            "iteraciones": [],
-            "mensaje": "El Simplex revisado no utiliza un tableau; la vista de pivotes aplica al método Gran M.",
+            "columnas": ["Base", "B", "B⁻¹", "xB"],
+            "iteraciones": iteraciones or [],
+            "mensaje": "El Simplex revisado trabaja con la base y su inversa; no construye un tableau completo.",
         }

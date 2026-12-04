@@ -14,8 +14,6 @@
   <div class="app">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Programación Lineal">Programación Lineal</a>
-      <button class="model-button" type="button">Modelo 01 <span aria-hidden="true">·</span> Sin guardar</button>
-      <a class="guide" href="#guia">Guía de uso <span aria-hidden="true">↗</span></a>
     </header>
     <main class="workspace">
       <aside class="input-panel" aria-labelledby="config-title">
@@ -105,31 +103,54 @@
           <button class="tab" role="tab" id="tab-sensitivity" aria-controls="panel-sensitivity" aria-selected="false" tabindex="-1">Sensibilidad</button>
         </div>
         <section class="tab-panel" role="tabpanel" id="panel-direct" aria-labelledby="tab-direct">
-          <div class="metric-grid">
-            <article class="metric-card"><p class="metric-label">Variables de decisión</p><div id="solution-variables"><p class="metric-value">—</p></div></article>
-            <article class="metric-card"><p class="metric-label">Valor óptimo · Z</p><p class="metric-value" id="solution-z">—</p></article>
-            <article class="metric-card"><p class="metric-label">Estado</p><p class="metric-value" id="solution-status">Pendiente</p></article>
+          <header class="direct-heading"><h2 id="direct-title">Tu mejor resultado, de un vistazo.</h2><p id="direct-subtitle">Resuelve el modelo para ver la solución óptima.</p></header>
+          <div class="metric-grid direct-metrics">
+            <div id="solution-variables" class="direct-variable-grid"></div>
+            <article class="metric-card direct-z-card"><p class="metric-label">Valor óptimo · Z</p><p class="metric-value" id="solution-z">—</p><small id="z-qualifier">—</small></article>
           </div>
+          <div class="objective-evaluation"><p id="objective-calculation">La evaluación de Z aparecerá aquí.</p><span class="direct-status-pill" id="solution-status">Pendiente</span></div>
           <article class="data-card">
-            <div class="data-card-header"><h3>Holguras y uso de recursos</h3><span class="table-note">Resumen por restricción</span></div>
-            <div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Lado derecho</th><th>Uso</th><th>Holgura / exceso</th><th>Estado</th></tr></thead><tbody id="constraint-results">
+            <div class="data-card-header direct-resource-header"><div><h3>Holguras y uso de recursos</h3><p>Identifica qué restricciones limitan el resultado.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Disponible</th><th>Utilizado</th><th>Holgura / exceso</th><th>Estado</th></tr></thead><tbody id="constraint-results">
               <tr><td colspan="5">Los resultados aparecerán aquí.</td></tr>
             </tbody></table></div>
           </article>
+          <div class="direct-reading"><p class="eyebrow">LECTURA DEL RESULTADO</p><p id="solution-reading">Al resolver el modelo aparecerá aquí una interpretación de los recursos.</p></div>
         </section>
         {{ paso_a_paso_html }}
         <section class="tab-panel" role="tabpanel" id="panel-graph" aria-labelledby="tab-graph" hidden>
-          <p class="graph-message" id="graph-message">Resuelve un problema de dos variables para generar la región factible.</p>
-          <div class="graph-summary" id="graph-summary"></div>
-          <div class="graph-canvas" id="graph-canvas" aria-live="polite"></div>
+          <header class="graph-heading">
+            <div><p class="eyebrow">MÉTODO GRÁFICO</p><h2>Una solución que también puedes ver.</h2>
+              <p id="graph-message">La intersección de las restricciones define las alternativas posibles.</p></div>
+          </header>
+          <article class="graph-plot-card">
+            <header class="graph-plot-header"><h3>Espacio de soluciones</h3><span id="graph-scope">2 variables · restricciones</span></header>
+            <div class="graph-canvas" id="graph-canvas" aria-live="polite"></div>
+            <div class="graph-legend" id="graph-legend" aria-label="Leyenda de la gráfica"></div>
+          </article>
+          <div class="graph-insight" id="graph-insight" hidden></div>
+          <article class="data-card graph-candidates" id="graph-candidates" hidden>
+            <div class="data-card-header"><h3>Evaluación de vértices</h3><span class="table-note" id="graph-candidate-note"></span></div>
+            <div class="table-wrap"><table><thead><tr><th>Vértice</th><th id="graph-variable-x">X1</th><th id="graph-variable-y">X2</th><th>Valor de Z</th><th>Evaluación</th></tr></thead><tbody id="graph-candidate-results"></tbody></table></div>
+          </article>
         </section>
         <section class="tab-panel" role="tabpanel" id="panel-sensitivity" aria-labelledby="tab-sensitivity" hidden>
-          <p class="sensitivity-message" id="sensitivity-message">Resuelve el problema para calcular el análisis de sensibilidad.</p>
-          <div class="sensitivity-grid">
-            <article class="data-card"><div class="data-card-header"><h3>Precios sombra</h3><span class="table-note">Cambio marginal en Z por RHS</span></div><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Precio sombra</th><th>Interpretación</th></tr></thead><tbody id="shadow-price-results"><tr><td colspan="3">Sin datos</td></tr></tbody></table></div></article>
-            <article class="data-card"><div class="data-card-header"><h3>Costos reducidos</h3><span class="table-note">Variables originales</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Costo reducido</th><th>Estado</th></tr></thead><tbody id="reduced-cost-results"><tr><td colspan="3">Sin datos</td></tr></tbody></table></div></article>
-            <article class="data-card"><div class="data-card-header"><h3>Rango de lados derechos</h3><span class="table-note">Manteniendo la base actual</span></div><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>Actual</th><th>Disminución permitida</th><th>Aumento permitido</th></tr></thead><tbody id="rhs-range-results"><tr><td colspan="4">Sin datos</td></tr></tbody></table></div></article>
-            <article class="data-card"><div class="data-card-header"><h3>Rango de coeficientes de Z</h3><span class="table-note">Uno a la vez, base óptima fija</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Actual</th><th>Disminución permitida</th><th>Aumento permitido</th></tr></thead><tbody id="objective-range-results"><tr><td colspan="4">Sin datos</td></tr></tbody></table></div></article>
+          <header class="sensitivity-heading"><h2>Anticipa el impacto de cada cambio.</h2><p id="sensitivity-message">Evalúa tus recursos y los márgenes de estabilidad de la solución.</p></header>
+          <p class="sensitivity-state-note" id="sensitivity-state-note" hidden></p>
+          <div class="sensitivity-stack">
+            <section class="sensitivity-section">
+              <header><h3>Precios Sombra</h3><span>Valor marginal de los recursos</span></header>
+              <article class="data-card"><div class="table-wrap"><table><thead><tr><th>Restricción</th><th>RHS actual</th><th>Precio sombra</th><th>Rango RHS válido</th></tr></thead><tbody id="shadow-price-results"><tr><td colspan="4">Los resultados aparecerán al resolver el modelo.</td></tr></tbody></table></div></article>
+            </section>
+            <section class="sensitivity-section">
+              <header><h3>Costos Reducidos</h3><span>Variables en la solución óptima</span></header>
+              <article class="data-card"><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Valor óptimo</th><th>Costo reducido</th><th>Estado</th></tr></thead><tbody id="reduced-cost-results"><tr><td colspan="4">Los resultados aparecerán al resolver el modelo.</td></tr></tbody></table></div></article>
+            </section>
+            <section class="sensitivity-section">
+              <header><h3>Rangos de Coeficientes</h3><span>Manteniendo la misma base óptima</span></header>
+              <article class="data-card"><div class="table-wrap"><table><thead><tr><th>Coeficiente</th><th>Valor actual</th><th>Límite inferior</th><th>Límite superior</th></tr></thead><tbody id="objective-range-results"><tr><td colspan="4">Los resultados aparecerán al resolver el modelo.</td></tr></tbody></table></div></article>
+              <p class="sensitivity-footnote">Los rangos consideran un cambio a la vez, manteniendo los demás valores constantes.</p>
+            </section>
           </div>
         </section>
       </section>

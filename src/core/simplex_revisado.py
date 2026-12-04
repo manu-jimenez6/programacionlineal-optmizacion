@@ -37,8 +37,10 @@ def _producto(matriz, vector):
     return [sum((a * b for a, b in zip(fila, vector)), Fraction(0)) for fila in matriz]
 
 
-def _optimizar(columnas, rhs, costos, base, permitidas, max_iteraciones):
-    """Maximiza c*x desde una base factible y devuelve valores y estado."""
+def _optimizar(columnas, rhs, costos, base, permitidas, max_iteraciones,
+               nombres, fase):
+    """Maximiza c*x y guarda los cálculos reales de cada iteración revisada."""
+    pasos = []
     for _ in range(max_iteraciones):
         b = [[columnas[j][i] for j in base] for i in range(len(rhs))]
         inversa = _inversa(b)
@@ -48,24 +50,81 @@ def _optimizar(columnas, rhs, costos, base, permitidas, max_iteraciones):
         y = [sum((costos_base[i] * inversa[i][j] for i in range(len(base))), Fraction(0))
              for j in range(len(rhs))]
 
+        costos_reducidos = []
         entra = None
         for j in permitidas:
-            if j in base:
-                continue
             reducido = costos[j] - sum((y[i] * columnas[j][i] for i in range(len(rhs))), Fraction(0))
-            if reducido > 0:
+            es_basica = j in base
+            costos_reducidos.append({
+                "variable": nombres[j], "valor": _mostrar(reducido),
+                "basica": es_basica, "mejora": reducido > 0 and not es_basica,
+            })
+            if not es_basica and reducido > 0 and entra is None:
                 entra = j
-                break
+        paso = {
+            "fase": fase,
+            "numero": len(pasos),
+            "base": [nombres[j] for j in base],
+            "matriz_base": [[_mostrar(valor) for valor in fila] for fila in b],
+            "inversa_base": [[_mostrar(valor) for valor in fila] for fila in inversa],
+            "solucion_basica": [
+                {"variable": nombres[j], "valor": _mostrar(valor)}
+                for j, valor in zip(base, x_base)
+            ],
+            "multiplicadores": [_mostrar(valor) for valor in y],
+            "costos_reducidos": costos_reducidos,
+            "columna_entrante": nombres[entra] if entra is not None else None,
+            "razones": [],
+            "actualizacion_base": None,
+        }
         if entra is None:
-            return "optimo", base, x_base
+            paso["justificacion"] = "No quedan costos reducidos positivos en las variables no básicas; se termina esta fase."
+            paso["estado"] = "optimo"
+            pasos.append(paso)
+            return "optimo", base, x_base, pasos
 
         direccion = _producto(inversa, columnas[entra])
-        razones = [(x_base[i] / direccion[i], i) for i in range(len(rhs)) if direccion[i] > 0]
-        if not razones:
-            return "no_acotado", base, x_base
-        _, fila_sale = min(razones)
+        paso["direccion"] = [_mostrar(valor) for valor in direccion]
+        razones = []
+        for i, coeficiente in enumerate(direccion):
+            valida = coeficiente > 0
+            razones.append({
+                "fila": i + 1,
+                "variable_basica": nombres[base[i]],
+                "valor_basico": _mostrar(x_base[i]),
+                "direccion": _mostrar(coeficiente),
+                "razon": _mostrar(x_base[i] / coeficiente) if valida else "—",
+                "valida": valida,
+            })
+        paso["razones"] = razones
+        candidatos = [(x_base[i] / direccion[i], i)
+                      for i in range(len(rhs)) if direccion[i] > 0]
+        if not candidatos:
+            paso["justificacion"] = f"{nombres[entra]} puede aumentar sin que ninguna variable básica limite el avance; el problema es no acotado."
+            paso["estado"] = "no_acotado"
+            pasos.append(paso)
+            return "no_acotado", base, x_base, pasos
+        _, fila_sale = min(candidatos)
+        base_nueva = list(base)
+        base_nueva[fila_sale] = entra
+        matriz_base_nueva = [[columnas[j][i] for j in base_nueva]
+                             for i in range(len(rhs))]
+        paso["variable_saliente"] = nombres[base[fila_sale]]
+        paso["fila_saliente"] = fila_sale + 1
+        paso["pivote_revisado"] = _mostrar(direccion[fila_sale])
+        paso["actualizacion_base"] = {
+            "regla": f"B nueva: reemplazar la columna de {nombres[base[fila_sale]]} por la columna de {nombres[entra]}.",
+            "base_nueva": [nombres[j] for j in base_nueva],
+            "matriz_base_nueva": [[_mostrar(valor) for valor in fila] for fila in matriz_base_nueva],
+        }
+        paso["justificacion"] = (
+            f"Entra {nombres[entra]} por costo reducido positivo. "
+            f"Sale {nombres[base[fila_sale]]}: tiene la razón mínima válida {_mostrar(min(candidatos)[0])}."
+        )
+        paso["estado"] = "pivote"
+        pasos.append(paso)
         base[fila_sale] = entra
-    return "error", base, []
+    return "error", base, [], pasos
 
 
 def resolver_simplex_revisado(problema):
@@ -111,27 +170,33 @@ def resolver_simplex_revisado(problema):
     costos_fase1 = [Fraction(0)] * len(columnas)
     for j in artificiales:
         costos_fase1[j] = Fraction(-1)
-    estado, base, x_base = _optimizar(
-        columnas, rhs, costos_fase1, base, range(len(columnas)), limite
+    pasos_fase1 = []
+    estado, base, x_base, pasos_fase1 = _optimizar(
+        columnas, rhs, costos_fase1, base, range(len(columnas)), limite,
+        nombres, "Fase I · búsqueda de factibilidad",
     )
     if estado == "error":
-        return {"estado": "error", "mensaje": "El método excedió el límite de iteraciones en la fase I."}
+        return {"estado": "error", "mensaje": "El método excedió el límite de iteraciones en la fase I.", "pasos_simplex": pasos_fase1}
     if estado == "no_acotado":
-        return {"estado": "error", "mensaje": "No se pudo completar la fase I del método."}
+        return {"estado": "error", "mensaje": "No se pudo completar la fase I del método.", "pasos_simplex": pasos_fase1}
     valor_fase1 = sum((costos_fase1[j] * x_base[i] for i, j in enumerate(base)), Fraction(0))
     if valor_fase1 != 0:
-        return {"estado": "infactible", "mensaje": "El problema no tiene solución factible."}
+        return {"estado": "infactible", "mensaje": "El problema no tiene solución factible.", "pasos_simplex": pasos_fase1}
 
     sentido = problema.funcion_objetivo.sentido
     costos = [Fraction(0)] * len(columnas)
     for j, c in enumerate(problema.funcion_objetivo.coeficientes):
         costos[j] = c if sentido == "maximizar" else -c
     permitidas = [j for j in range(len(columnas)) if j not in artificiales]
-    estado, base, x_base = _optimizar(columnas, rhs, costos, base, permitidas, limite)
+    estado, base, x_base, pasos_fase2 = _optimizar(
+        columnas, rhs, costos, base, permitidas, limite,
+        nombres, "Fase II · optimización del objetivo",
+    )
+    pasos = pasos_fase1 + pasos_fase2
     if estado == "error":
-        return {"estado": "error", "mensaje": "El método excedió el límite de iteraciones en la fase II."}
+        return {"estado": "error", "mensaje": "El método excedió el límite de iteraciones en la fase II.", "pasos_simplex": pasos}
     if estado == "no_acotado":
-        return {"estado": "no_acotado", "mensaje": "El problema tiene una solución no acotada."}
+        return {"estado": "no_acotado", "mensaje": "El problema tiene una solución no acotada.", "pasos_simplex": pasos}
 
     valores = [Fraction(0)] * len(columnas)
     for i, j in enumerate(base):
@@ -155,4 +220,5 @@ def resolver_simplex_revisado(problema):
     return {
         "estado": "optimo", "mensaje": "Solución óptima encontrada con Simplex revisado.",
         "variables": variables, "z": _mostrar(z), "restricciones": detalles,
+        "pasos_simplex": pasos,
     }

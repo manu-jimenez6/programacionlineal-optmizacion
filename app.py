@@ -131,9 +131,12 @@ def resolver_problema():
         else:
             raise ValueError("Método de solución inválido.")
         resultado["ok"] = resultado["estado"] in ("optimo", "infactible", "no_acotado")
+        if metodo == "simplex_revisado" and "pasos_simplex" in resultado:
+            pasos_simplex = resultado.pop("pasos_simplex")
+            resultado["paso_a_paso"] = PasoAPaso().generar_simplex_revisado(datos, pasos_simplex)
+            resultado["paso_a_paso"]["estado_final"] = resultado["estado"]
+            resultado["paso_a_paso"]["mensaje_final"] = resultado["mensaje"]
         if resultado["estado"] == "optimo":
-            if metodo == "simplex_revisado":
-                resultado["paso_a_paso"] = PasoAPaso().generar_simplex_revisado(datos)
             resultado["sensibilidad"] = calcular_sensibilidad(problema)
         return jsonify(resultado)
 

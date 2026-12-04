@@ -89,7 +89,8 @@ def resolver_gran_m(problema):
     max_iteraciones = max(100, 20 * (len(tabla) + len(columnas)))
     pasos = []
 
-    def guardar_paso(numero, reducidos, entra=None, sale=None, razon="", pivote=None):
+    def guardar_paso(numero, reducidos, entra=None, sale=None, razon="", pivote=None,
+                     razones=None, operaciones=None, criterio_entrada=""):
         filas_paso = []
         for i, fila in enumerate(tabla):
             registro = {"Base": nombres[base[i]], "Cb": _mostrar_costo(costos[base[i]])}
@@ -112,9 +113,19 @@ def resolver_gran_m(problema):
             "posicion_pivote": {"fila": sale + 1, "columna": entra + 1,
                                 "etiqueta": f"fila {sale + 1}, columna {nombres[entra]}"}
                                if entra is not None else None,
+            "criterio_entrada": criterio_entrada,
+            "costos_reducidos": [
+                {"variable": nombres[j], "valor": _mostrar_costo(reducidos[j]),
+                 "mejora": reducidos[j][1] > 0 or (reducidos[j][1] == 0 and reducidos[j][0] > 0)}
+                for j in range(len(columnas))
+            ],
+            "razones": razones or [],
+            "elementos_matriz": [*nombres, "RHS"],
+            "operaciones": operaciones or [],
             "filas": filas_paso,
         }
         pasos.append(paso)
+        return paso
 
     for _ in range(max_iteraciones):
         reducidos = []
@@ -129,7 +140,8 @@ def resolver_gran_m(problema):
         entra = next((j for j, c in enumerate(reducidos)
                       if c[1] > 0 or (c[1] == 0 and c[0] > 0)), None)
         if entra is None:
-            guardar_paso(len(pasos), reducidos)
+            guardar_paso(len(pasos), reducidos,
+                         criterio_entrada="Todos los costos reducidos cumplen Cj-Zj ≤ 0; se alcanza el óptimo.")
             break
 
         candidatos = [(tabla[i][-1] / tabla[i][entra], i)
@@ -139,18 +151,93 @@ def resolver_gran_m(problema):
         _, sale = min(candidatos)
 
         pivote = tabla[sale][entra]
+        razones = []
+        for i, fila in enumerate(tabla):
+            coeficiente = fila[entra]
+            valido = coeficiente > 0
+            razones.append({
+                "fila": i + 1,
+                "base": nombres[base[i]],
+                "rhs": _mostrar(fila[-1]),
+                "coeficiente": _mostrar(coeficiente),
+                "razon": _mostrar(fila[-1] / coeficiente) if valido else "—",
+                "valida": valido,
+                "elegida": i == sale,
+            })
         razones_texto = ", ".join(
             f"{_mostrar(tabla[i][-1])}/{_mostrar(tabla[i][entra])} = {_mostrar(tabla[i][-1] / tabla[i][entra])} ({nombres[base[i]]})"
             for _, i in sorted(candidatos)
         )
-        guardar_paso(len(pasos), reducidos, entra, sale,
-                     f"Razones válidas: {razones_texto}. Mínima: {_mostrar(min(candidatos)[0])}.", pivote)
-        tabla[sale] = [v / pivote for v in tabla[sale]]
+        razon_minima = min(candidatos)[0]
+        hay_empate = sum(1 for razon, _ in candidatos if razon == razon_minima) > 1
+        desempate_texto = " En empate se elige la primera fila." if hay_empate else ""
+        reducido_entrada = reducidos[entra]
+        criterio_sentido = (
+            "Como es minimización, el solver convierte el objetivo a maximizar −Z. "
+            if problema.funcion_objetivo.sentido == "minimizar" else ""
+        )
+        razon_entrada = (
+            f"{criterio_sentido}Se selecciona {nombres[entra]} porque su costo reducido "
+            f"Cj-Zj = {_mostrar_costo(reducido_entrada)} es positivo. "
+            "Si hay varias candidatas, se toma la primera columna de izquierda a derecha; "
+            "con Gran M se compara primero el coeficiente de M."
+        )
+        paso = guardar_paso(
+            len(pasos), reducidos, entra, sale,
+            f"Razones válidas: {razones_texto}. Mínima: {_mostrar(razon_minima)}.{desempate_texto}",
+            pivote, razones=razones, criterio_entrada=razon_entrada,
+        )
+
+        fila_pivote_antes = list(tabla[sale])
+        fila_pivote_nueva = [v / pivote for v in fila_pivote_antes]
+
+        def vector_texto(vector):
+            return [_mostrar(v) for v in vector[:-1]] + [_mostrar(vector[-1])]
+
+        operaciones = [{
+            "titulo": f"Normalizar fila {sale + 1}",
+            "formula": f"R{sale + 1}' = R{sale + 1} ÷ {_mostrar(pivote)}",
+            "filas": [
+                {"etiqueta": f"R{sale + 1} antes", "valores": vector_texto(fila_pivote_antes)},
+                {"etiqueta": f"R{sale + 1}' pivote", "valores": vector_texto(fila_pivote_nueva)},
+            ],
+        }]
+        tabla_nueva = [list(fila) for fila in tabla]
+        tabla_nueva[sale] = fila_pivote_nueva
         for i in range(len(tabla)):
             if i != sale:
-                factor = tabla[i][entra]
-                tabla[i] = [tabla[i][j] - factor * tabla[sale][j] for j in range(len(columnas) + 1)]
+                fila_antes = list(tabla[i])
+                factor = fila_antes[entra]
+                fila_actualizada = [fila_antes[j] - factor * fila_pivote_nueva[j]
+                                    for j in range(len(columnas) + 1)]
+                operaciones.append({
+                    "titulo": f"Actualizar fila {i + 1}",
+                    "formula": (f"R{i + 1}' = R{i + 1} - ({_mostrar(factor)}) × R{sale + 1}'"
+                                if factor else f"R{i + 1} se conserva (coeficiente pivote igual a 0)"),
+                    "filas": [
+                        {"etiqueta": f"R{i + 1} antes", "valores": vector_texto(fila_antes)},
+                        {"etiqueta": f"R{sale + 1}' pivote", "valores": vector_texto(fila_pivote_nueva)},
+                        {"etiqueta": f"R{i + 1}' resultado", "valores": vector_texto(fila_actualizada)},
+                    ],
+                })
+                tabla_nueva[i] = fila_actualizada
+        paso["operaciones"] = operaciones
+        tabla = tabla_nueva
         base[sale] = entra
+        reducidos_siguientes = []
+        for j in range(len(columnas)):
+            cb_a = sum((costo_base(i)[0] * tabla[i][j] for i in range(len(tabla))), Fraction(0))
+            cb_m = sum((costo_base(i)[1] * tabla[i][j] for i in range(len(tabla))), Fraction(0))
+            cj = costos[j] if isinstance(costos[j], tuple) else (costos[j], Fraction(0))
+            reducidos_siguientes.append((cj[0] - cb_a, cj[1] - cb_m))
+        paso["operaciones"].append({
+            "titulo": "Recalcular la fila Cj-Zj con la nueva base",
+            "formula": "Cj-Zj = Cj - Σ(Cb × coeficiente de columna), usando la base actualizada",
+            "filas": [{
+                "etiqueta": "Cj-Zj siguiente",
+                "valores": [_mostrar_costo(valor) for valor in reducidos_siguientes] + [""],
+            }],
+        })
     else:
         return {"estado": "error", "mensaje": "El metodo excedio el limite de iteraciones."}
 

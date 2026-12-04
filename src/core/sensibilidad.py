@@ -143,8 +143,14 @@ def calcular_sensibilidad(problema):
                 inferior = max(inferior, -x / alpha)
             elif alpha < 0:
                 superior = min(superior, -x / alpha)
+        limite_inferior_actual = ("-∞" if inferior == float("-inf") else
+                                  _texto(restriccion.lado_derecho + inferior))
+        limite_superior_actual = ("∞" if superior == float("inf") else
+                                  _texto(restriccion.lado_derecho + superior))
         rhs_rangos.append({"restriccion": f"R{i + 1}",
                            "lado_derecho_actual": _texto(restriccion.lado_derecho),
+                           "limite_inferior_actual": limite_inferior_actual,
+                           "limite_superior_actual": limite_superior_actual,
                            **_rango_desde_limites(inferior, superior)})
 
     reducidos = []

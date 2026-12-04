@@ -8,6 +8,24 @@ def _texto(valor):
     return str(valor.numerator) if valor.denominator == 1 else f"{valor.numerator}/{valor.denominator}"
 
 
+def _ecuacion_recta(coeficientes, variables, lado_derecho):
+    """Devuelve la ecuación de la frontera asociada a una restricción."""
+    terminos = []
+    for coeficiente, variable in zip(coeficientes, variables):
+        coeficiente = Fraction(coeficiente)
+        if coeficiente == 0:
+            continue
+        signo = "−" if coeficiente < 0 else "+"
+        magnitud = abs(coeficiente)
+        factor = "" if magnitud == 1 else _texto(magnitud)
+        termino = f"{factor}{variable}"
+        if not terminos:
+            terminos.append(f"-{termino}" if coeficiente < 0 else termino)
+        else:
+            terminos.append(f" {signo} {termino}")
+    return f"{''.join(terminos) or '0'} = {_texto(lado_derecho)}"
+
+
 def _cumple(restriccion, x, y):
     a, b, lado = restriccion
     return a * x + b * y <= lado
@@ -133,6 +151,17 @@ def resolver_grafico(problema):
         restricciones, objetivo, problema.funcion_objetivo.sentido
     )
     mejor = None if no_acotado else (max if problema.funcion_objetivo.sentido == "maximizar" else min)(vertices, key=valor)
+    vertices_evaluados = [
+        {"punto": [_texto(x), _texto(y)], "z": _texto(valor((x, y)))}
+        for x, y in vertices
+    ]
+    activas_en_optimo = []
+    if mejor is not None:
+        activas_en_optimo = [
+            f"R{i + 1}" for i, restriccion in enumerate(problema.restricciones)
+            if sum((coeficiente * coordenada for coeficiente, coordenada in
+                    zip(restriccion.coeficientes, mejor)), Fraction(0)) == restriccion.lado_derecho
+        ]
 
     lineas = []
     for i, (a, b, operador, c) in enumerate(originales, start=1):
@@ -143,17 +172,22 @@ def resolver_grafico(problema):
             x = c / a
             puntos.extend([(x, Fraction(0)), (x, escala)])
         puntos = [(x, y) for x, y in puntos if 0 <= x <= escala and 0 <= y <= escala]
-        if len(puntos) >= 2:
-            lineas.append({"nombre": f"R{i}", "operador": operador,
-                           "puntos": [[_texto(puntos[0][0]), _texto(puntos[0][1])],
-                                      [_texto(puntos[1][0]), _texto(puntos[1][1])]]})
+        lineas.append({"nombre": f"R{i}", "operador": operador,
+                       "ecuacion": _ecuacion_recta((a, b),
+                                                    [v.nombre for v in problema.variables], c),
+                       "coeficientes_recta": [_texto(a), _texto(b), _texto(c)],
+                       "puntos": [[_texto(x), _texto(y)] for x, y in puntos]})
 
     return {
         "estado": "no_acotado" if no_acotado else "optimo",
         "mensaje": "La región factible permite mejorar Z sin límite." if no_acotado else "Región factible y vértices calculados.",
         "variables": [v.nombre for v in problema.variables],
+        "objetivo": [_texto(coeficiente) for coeficiente in problema.funcion_objetivo.coeficientes],
+        "sentido": problema.funcion_objetivo.sentido,
         "region": [[_texto(x), _texto(y)] for x, y in region],
         "vertices": [[_texto(x), _texto(y)] for x, y in vertices],
+        "vertices_evaluados": vertices_evaluados,
+        "restricciones_activas_optimo": activas_en_optimo,
         "optimo": None if mejor is None else [_texto(mejor[0]), _texto(mejor[1])],
         "z": None if mejor is None else _texto(valor(mejor)), "restricciones": lineas,
         "x_max": _texto(escala), "y_max": _texto(escala),
