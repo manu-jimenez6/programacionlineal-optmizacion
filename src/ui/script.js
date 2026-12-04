@@ -46,8 +46,8 @@ const tabs = [...document.querySelectorAll('[role="tab"]')];
       const labels = objectiveFields.querySelectorAll('.variable-label');
       if (labels.length <= 1) return;
       const lastLabel = labels[labels.length - 1];
-      lastLabel.previousElementSibling.remove(); // coefficient
-      lastLabel.previousElementSibling.remove(); // plus sign
+      lastLabel.previousElementSibling.remove();
+      lastLabel.previousElementSibling.remove();
       lastLabel.remove();
     });
 
@@ -954,7 +954,6 @@ document.getElementById('ai-apply-model').addEventListener('click', () => {
     }
 
 
-// Mantiene las columnas de restricciones sincronizadas con las variables.
 function syncConstraintColumns() {
   const variableNames = [...objectiveFields.querySelectorAll('.variable-label')].map(label => label.textContent);
   const header = document.querySelector('.constraint-head');
@@ -1045,8 +1044,6 @@ problemForm.addEventListener('submit', async event => {
     } else {
       ultimoResultado = null;
       ultimoModelo = payload;
-      // Conservar el rastro de fase I cuando el modelo sea infactible y mostrar
-      // también los pasos finales de casos no acotados.
       ultimoPaso = result.paso_a_paso || null;
       indicePasoActual = 0;
       ultimaSensibilidad = null;

@@ -74,7 +74,6 @@ def resolver_problema():
                 "error": "No se recibieron datos válidos."
             }), 400
 
-        # 1. Obtener las variables
         variables_datos = datos.get("variables")
 
         if not isinstance(variables_datos, list) or not variables_datos:
@@ -100,7 +99,6 @@ def resolver_problema():
                 )
             )
 
-        # 2. Construir la función objetivo
         objetivo_datos = datos.get("funcion_objetivo")
 
         if not isinstance(objetivo_datos, dict):
@@ -117,7 +115,6 @@ def resolver_problema():
             coeficientes=coeficientes_objetivo
         )
 
-        # 3. Construir las restricciones
         restricciones_datos = datos.get("restricciones")
 
         if not isinstance(restricciones_datos, list):
@@ -152,7 +149,6 @@ def resolver_problema():
                 )
             )
 
-        # 4. Construir y validar el problema completo
         problema = Problema(
             variables=variables,
             funcion_objetivo=objetivo,

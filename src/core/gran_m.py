@@ -28,7 +28,6 @@ def resolver_gran_m(problema):
     tipos = []
     artificiales = set()
 
-    # Primero normalizan RHS negativos y se crean las columnas de decision.
     for j, variable in enumerate(problema.variables):
         if not variable.no_negativa:
             raise ValueError("Por ahora todas las variables deben ser no negativas.")
@@ -48,11 +47,9 @@ def resolver_gran_m(problema):
         lados.append(rhs)
         tipos.append(operador)
 
-    # Las columnas de decision se crean despues de normalizar cada fila.
     for j in range(len(problema.variables)):
         columnas.append([fila[j] for fila in filas])
 
-    # Slack for <=; surplus and artificial for >=; artificial for =.
     base = [None] * len(filas)
     for i, operador in enumerate(tipos):
         if operador == "<=":
@@ -74,7 +71,6 @@ def resolver_gran_m(problema):
             base[i] = len(columnas) - 1
             artificiales.add(base[i])
 
-    # Cada fila representa una ecuacion; se pivotea hasta que no haya mejora.
     tabla = []
     for i in range(len(filas)):
         fila = [columna[i] for columna in columnas]
@@ -135,8 +131,6 @@ def resolver_gran_m(problema):
             cj = costos[j] if isinstance(costos[j], tuple) else (costos[j], Fraction(0))
             reducidos.append((cj[0] - cb_a, cj[1] - cb_m))
 
-        # M es simbolicamente mayor que cualquier numero: primero comparamos
-        # su coeficiente y luego la parte normal.
         entra = next((j for j, c in enumerate(reducidos)
                       if c[1] > 0 or (c[1] == 0 and c[0] > 0)), None)
         if entra is None:
@@ -241,7 +235,6 @@ def resolver_gran_m(problema):
     else:
         return {"estado": "error", "mensaje": "El metodo excedio el limite de iteraciones."}
 
-    # Si una artificial sigue positiva, las restricciones son incompatibles.
     for i, j in enumerate(base):
         if j in artificiales and tabla[i][-1] != 0:
             return {"estado": "infactible", "mensaje": "El problema no tiene solucion factible."}

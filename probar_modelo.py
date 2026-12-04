@@ -24,9 +24,6 @@ def ejecutar_prueba(nombre, funcion):
         print(f"Mensaje: {error}")
 
 
-# =====================================================
-# PRUEBA 1: CREAR UN PROBLEMA VÁLIDO DE MAXIMIZACIÓN
-# =====================================================
 
 def prueba_maximizacion():
     variables = [
@@ -65,9 +62,6 @@ def prueba_maximizacion():
     assert problema.validar() is True
 
 
-# =====================================================
-# PRUEBA 2: CREAR UN PROBLEMA VÁLIDO DE MINIMIZACIÓN
-# =====================================================
 
 def prueba_minimizacion():
     variables = [
@@ -97,9 +91,6 @@ def prueba_minimizacion():
     print("Problema de minimización creado correctamente.")
 
 
-# =====================================================
-# PRUEBA 3: SOPORTE DE ENTEROS, DECIMALES Y FRACCIONES
-# =====================================================
 
 def prueba_numeros():
     restriccion = Restriccion(
@@ -122,9 +113,6 @@ def prueba_numeros():
     print("Todos los números se convirtieron correctamente.")
 
 
-# =====================================================
-# PRUEBA 4: RECHAZAR SENTIDO DE OPTIMIZACIÓN INVÁLIDO
-# =====================================================
 
 def prueba_sentido_invalido():
     FuncionObjetivo(
@@ -133,9 +121,6 @@ def prueba_sentido_invalido():
     )
 
 
-# =====================================================
-# PRUEBA 5: RECHAZAR OPERADOR INVÁLIDO
-# =====================================================
 
 def prueba_operador_invalido():
     Restriccion(
@@ -145,9 +130,6 @@ def prueba_operador_invalido():
     )
 
 
-# =====================================================
-# PRUEBA 6: RECHAZAR DIMENSIONES INCORRECTAS
-# =====================================================
 
 def prueba_dimensiones_incorrectas():
     variables = [
@@ -168,7 +150,6 @@ def prueba_dimensiones_incorrectas():
         )
     ]
 
-    # Debe fallar porque hay 3 coeficientes y 2 variables.
     Problema(
         variables,
         objetivo,
@@ -176,9 +157,6 @@ def prueba_dimensiones_incorrectas():
     )
 
 
-# =====================================================
-# PRUEBA 7: RECHAZAR PROBLEMA SIN VARIABLES
-# =====================================================
 
 def prueba_sin_variables():
     objetivo = FuncionObjetivo(
@@ -193,9 +171,6 @@ def prueba_sin_variables():
     )
 
 
-# =====================================================
-# PRUEBA 8: RECHAZAR VARIABLES CON NOMBRES REPETIDOS
-# =====================================================
 
 def prueba_variables_repetidas():
     variables = [
@@ -215,9 +190,6 @@ def prueba_variables_repetidas():
     )
 
 
-# =====================================================
-# EJECUCIÓN DE TODAS LAS PRUEBAS
-# =====================================================
 
 if __name__ == "__main__":
 
@@ -243,7 +215,6 @@ if __name__ == "__main__":
             exitos += 1
 
         except (ValueError, TypeError, AssertionError) as error:
-            # Las pruebas inválidas deben generar ValueError o TypeError.
             if nombre in [
                 "Sentido de optimización inválido",
                 "Operador inválido",

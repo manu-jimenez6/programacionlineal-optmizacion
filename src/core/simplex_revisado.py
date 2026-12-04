@@ -46,7 +46,6 @@ def _optimizar(columnas, rhs, costos, base, permitidas, max_iteraciones,
         inversa = _inversa(b)
         x_base = _producto(inversa, rhs)
         costos_base = [costos[j] for j in base]
-        # y = c_B^T B^-1
         y = [sum((costos_base[i] * inversa[i][j] for i in range(len(base))), Fraction(0))
              for j in range(len(rhs))]
 
@@ -166,7 +165,6 @@ def resolver_simplex_revisado(problema):
             artificiales.add(base[i])
 
     limite = max(100, 20 * (m + len(columnas)))
-    # Fase I: maximizar -suma(artificiales), para encontrar una base factible.
     costos_fase1 = [Fraction(0)] * len(columnas)
     for j in artificiales:
         costos_fase1[j] = Fraction(-1)

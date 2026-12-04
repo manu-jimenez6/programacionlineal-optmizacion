@@ -49,7 +49,6 @@ def _recortar(poligono, restriccion):
         if dentro_actual:
             salida.append(actual)
         anterior, valor_anterior = actual, valor_actual
-    # Quita puntos consecutivos repetidos que aparecen en intersecciones exactas.
     resultado = []
     for punto in salida:
         if not resultado or punto != resultado[-1]:
@@ -82,8 +81,6 @@ def resolver_grafico(problema):
     if any(not variable.no_negativa for variable in problema.variables):
         return {"estado": "no_disponible", "mensaje": "El método gráfico requiere variables no negativas."}
 
-    # Todas las restricciones se expresan como a*x+b*y<=c. Las igualdades
-    # se representan mediante los dos semiplanos opuestos.
     restricciones = [(Fraction(-1), Fraction(0), Fraction(0)),
                      (Fraction(0), Fraction(-1), Fraction(0))]
     originales = []
@@ -99,8 +96,6 @@ def resolver_grafico(problema):
         else:
             restricciones.extend([(a, b, c), (-a, -b, -c)])
 
-    # Escala de dibujo basada en los interceptos visibles; el recorte solo
-    # limita la imagen, no se usa para calcular los vértices del modelo.
     escala = Fraction(10)
     for a, b, _, c in originales:
         if a:
@@ -113,7 +108,6 @@ def resolver_grafico(problema):
     for restriccion in restricciones:
         region = _recortar(region, restriccion)
 
-    # Intersecciones de fronteras originales y ejes para obtener vértices reales.
     fronteras = [(a, b, c) for a, b, c in restricciones]
     vertices = set()
     for (a1, b1, c1), (a2, b2, c2) in combinations(fronteras, 2):
