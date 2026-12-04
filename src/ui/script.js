@@ -507,6 +507,105 @@ document.getElementById('problem-file').addEventListener('change', async event =
   }
 });
 
+let modeloGeminiPendiente = null;
+const aiImageInput = document.getElementById('ai-problem-image');
+const aiStatus = document.getElementById('ai-import-status');
+const aiPreview = document.getElementById('ai-model-preview');
+
+aiImageInput.addEventListener('change', () => {
+  document.getElementById('ai-image-name').textContent = aiImageInput.files[0]?.name || 'Sin imagen';
+});
+
+function mostrarEstadoIA(mensaje, error = false) {
+  aiStatus.textContent = mensaje;
+  aiStatus.classList.toggle('is-error', error);
+  aiStatus.hidden = !mensaje;
+}
+
+document.getElementById('ai-interpret').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const texto = document.getElementById('ai-problem-text').value.trim();
+  const file = aiImageInput.files[0];
+  if (!texto && !file) return mostrarEstadoIA('Escribe el enunciado o adjunta una foto.', true);
+  if (file && file.size > 8 * 1024 * 1024) return mostrarEstadoIA('La imagen debe pesar menos de 8 MB.', true);
+  button.disabled = true;
+  button.textContent = 'Interpretando…';
+  aiPreview.hidden = true;
+  mostrarEstadoIA('Gemini está leyendo el ejercicio…');
+  try {
+    let imagen;
+    if (file) imagen = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+      reader.readAsDataURL(file);
+    });
+    const response = await fetch('/api/interpretar-problema', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto, ...(imagen ? { imagen, tipo_imagen: file.type } : {}) })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo interpretar el ejercicio.');
+    modeloGeminiPendiente = result.modelo;
+    const variables = result.modelo.variables.map(variable => variable.nombre);
+    const sentido = result.modelo.funcion_objetivo.sentido === 'maximizar' ? 'Maximizar' : 'Minimizar';
+    const objetivo = result.modelo.funcion_objetivo.coeficientes.map((coef, i) => `${coef} ${variables[i]}`).join(' + ');
+    const ecuaciones = result.modelo.restricciones.map((row, i) => `R${i + 1}: ${row.coeficientes.map((coef, j) => `${coef} ${variables[j]}`).join(' + ')} ${row.operador} ${row.lado_derecho}`);
+    const content = document.getElementById('ai-preview-content');
+    content.replaceChildren();
+    const objective = document.createElement('p'); objective.textContent = `${sentido} Z = ${objetivo}`; content.append(objective);
+    ecuaciones.forEach(line => { const p = document.createElement('p'); p.textContent = line; content.append(p); });
+    const notes = document.getElementById('ai-preview-notes'); notes.replaceChildren();
+    [...(result.advertencias || []).map(value => `Revisar: ${value}`), ...(result.supuestos || []).map(value => `Supuesto: ${value}`)].forEach(value => {
+      const p = document.createElement('p'); p.textContent = value; notes.append(p);
+    });
+    aiPreview.hidden = false;
+    mostrarEstadoIA('Modelo extraído. Confirma los coeficientes y restricciones antes de cargarlo.');
+  } catch (error) {
+    mostrarEstadoIA(error.message || 'No fue posible conectar con Gemini.', true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Interpretar ejercicio';
+  }
+});
+
+document.getElementById('ai-apply-model').addEventListener('click', () => {
+  const data = modeloGeminiPendiente;
+  if (!data) return;
+  const objectiveFields = document.getElementById('objective-fields');
+  objectiveFields.replaceChildren();
+  const z = document.createElement('span'); z.className = 'z-label'; z.textContent = 'Z ='; objectiveFields.append(z);
+  data.variables.forEach((variable, index) => {
+    if (index) { const plus = document.createElement('span'); plus.className = 'operator-plus'; plus.textContent = '+'; objectiveFields.append(plus); }
+    const input = document.createElement('input'); input.className = 'field objective-input'; input.type = 'number'; input.step = 'any'; input.value = data.funcion_objetivo.coeficientes[index]; input.setAttribute('aria-label', `Coeficiente de ${variable.nombre}`);
+    const label = document.createElement('span'); label.className = 'variable-label'; label.textContent = variable.nombre;
+    objectiveFields.append(input, label);
+  });
+  const list = document.getElementById('constraint-list'); list.replaceChildren();
+  data.restricciones.forEach((restriction, index) => {
+    const row = document.createElement('div'); row.className = 'constraint-row';
+    restriction.coeficientes.forEach((coefficient, j) => {
+      const input = document.createElement('input'); input.className = 'field'; input.type = 'number'; input.step = 'any'; input.value = coefficient; input.placeholder = '0'; input.setAttribute('aria-label', `Coeficiente de ${data.variables[j].nombre} en restricción ${index + 1}`); row.append(input);
+    });
+    const operator = document.createElement('select');
+    [['<=', '≤'], ['>=', '≥'], ['=', '=']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; operator.append(option); });
+    operator.value = restriction.operador; row.append(operator);
+    const rhs = document.createElement('input'); rhs.className = 'field'; rhs.type = 'number'; rhs.step = 'any'; rhs.value = restriction.lado_derecho; rhs.placeholder = '0'; row.append(rhs);
+    const remove = document.createElement('button'); remove.className = 'delete-row'; remove.type = 'button'; remove.textContent = '⌫'; remove.title = 'Eliminar fila'; remove.setAttribute('aria-label', `Eliminar restricción ${index + 1}`); row.append(remove);
+    list.append(row);
+  });
+  document.querySelector(`input[name="optimization"][value="${data.funcion_objetivo.sentido === 'maximizar' ? 'max' : 'min'}"]`).checked = true;
+  if (typeof syncConstraintColumns === 'function') syncConstraintColumns();
+  if (typeof updateSimplexTable === 'function') updateSimplexTable();
+  ultimoResultado = ultimoModelo = ultimoGrafico = ultimoPaso = ultimaSensibilidad = null;
+  renderGrafico(null); renderSensibilidad(null); renderStepByStep(null);
+  document.getElementById('solution-status').textContent = 'Pendiente';
+  document.getElementById('direct-subtitle').textContent = 'Resuelve el modelo para ver la solución óptima.';
+  aiPreview.hidden = true;
+  mostrarEstadoIA('Modelo cargado. Puedes editarlo en el formulario y resolverlo.');
+  document.getElementById('objective-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
     function agregarTablaDeCalculo(contenedor, titulo, encabezados, filas, explicacion = '', indiceResaltado = -1) {
       const section = document.createElement('div');
       section.className = 'operation-section';

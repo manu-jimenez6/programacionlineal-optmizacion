@@ -34,6 +34,24 @@
               <label class="choice"><input type="radio" name="method" value="revised"><span>Simplex Revisado</span></label>
             </div>
           </section>
+          <details class="section ai-import-section">
+            <summary class="section-heading"><b>IA</b> Importar ejercicio con Gemini</summary>
+            <p class="ai-import-help">Escribe el enunciado o adjunta una foto. Revisa los datos extraídos antes de cargarlos.</p>
+            <textarea id="ai-problem-text" class="field ai-problem-text" rows="4" placeholder="Ej.: Una empresa fabrica dos productos... busca maximizar la ganancia..."></textarea>
+            <div class="ai-import-actions">
+              <label class="soft-button ai-file-label" for="ai-problem-image">Adjuntar foto</label>
+              <input id="ai-problem-image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <span id="ai-image-name" class="ai-image-name">Sin imagen</span>
+            </div>
+            <button id="ai-interpret" class="soft-button ai-interpret-button" type="button">Interpretar ejercicio</button>
+            <p id="ai-import-status" class="ai-import-status" role="status" hidden></p>
+            <div id="ai-model-preview" class="ai-model-preview" hidden>
+              <h3>Revisa el modelo detectado</h3>
+              <div id="ai-preview-content"></div>
+              <div id="ai-preview-notes"></div>
+              <button id="ai-apply-model" class="soft-button" type="button">Cargar al formulario</button>
+            </div>
+          </details>
           <section class="section" aria-labelledby="objective-heading">
             <h2 class="section-heading" id="objective-heading"><b>03</b> Función objetivo</h2>
             <div class="objective-row" id="objective-fields">
